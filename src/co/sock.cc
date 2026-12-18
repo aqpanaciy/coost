@@ -685,7 +685,7 @@ sock_t accept(sock_t fd, co::sockaddr* addr) {
     g_get_acceptex_addrs(p.s, 0, N + 16, N + 16, &serv, &serv_len, &peer, &peer_len);
     if (paddr) {
         if (peer_len == sizeof(sockaddr_in) || peer_len == sizeof(sockaddr_in6)) {
-            memcpy(paddr, peer, peer_len);
+            ::memcpy((void*)paddr, peer, peer_len);
             paddr->len = peer_len;
         } else {
             paddr->reset();
@@ -709,7 +709,7 @@ int connect(sock_t fd, const co::sockaddr& addr, int ms) {
     // @fd must be an unconnected, previously bound socket
     do {
         co::sockaddr a;
-        ::memset(&a, 0, sizeof(sockaddr_in6));
+        ::memset(a._p, 0, sizeof(sockaddr_in6));
         ((::sockaddr&)a).sa_family =(decltype(::sockaddr::sa_family)) addr.af();
 
         // WSAEINVAL is returned if the socket s is already bound to an address.

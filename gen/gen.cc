@@ -310,7 +310,11 @@ void gen(Program* p) {
 }
 
 bool parse(const char* path) {
+#ifdef _MSC_VER
+    if (fopen_s(&yyin, path, "r") != 0) yyin = 0;
+#else
     yyin = fopen(path, "r");
+#endif
     if (!yyin) {
         co::println("failed to open proto file ", path);
         return false;

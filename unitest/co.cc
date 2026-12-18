@@ -10,6 +10,38 @@ namespace test {
 
 int g_x, g_y;
 
+#if defined(_WIN32) && (defined(_M_X64) || defined(__x86_64__))
+static tb_context_from_t* g_shadow_from = nullptr;
+static uint64_t* g_shadow_slots = nullptr;
+static void* g_shadow_ctx_before = nullptr;
+static const void* g_shadow_priv_before = nullptr;
+static void* g_shadow_ctx_after = nullptr;
+static const void* g_shadow_priv_after = nullptr;
+static bool g_shadow_called = false;
+
+static void shadow_store_entry(tb_context_from_t from) {
+    (void)from;
+    g_shadow_called = true;
+
+    volatile tb_context_from_t* const vf = g_shadow_from;
+    g_shadow_ctx_before = vf->ctx;
+    g_shadow_priv_before = vf->priv;
+
+    // Write to all 32 bytes of the callee shadow store. This is a legal
+    // ABI operation and must not overwrite the from argument.
+    volatile uint64_t* const p = g_shadow_slots;
+    for (int i = 0; i < 4; ++i) {
+        p[i] = 0xA5A5A5A5DEADBEEFull ^ (uint64_t)i;
+    }
+
+    g_shadow_ctx_after = vf->ctx;
+    g_shadow_priv_after = vf->priv;
+
+    // Return to the context that jumped into the entry function.
+    tb_context_jump(g_shadow_ctx_before, nullptr);
+}
+#endif
+
 DEF_test(co) {
     DEF_case(Buffer) {
         void* pbuf = 0;
@@ -24,11 +56,11 @@ DEF_test(co) {
 
         buf.append("1234567890", 10);
         EXPECT_EQ(buf.size(), 21);
-        EXPECT_GE(buf.capacity(), 21);
+        EXPECT_GE(buf.capacity(), 21u);
 
         buf.clear();
         EXPECT_EQ(buf.size(), 0);
-        EXPECT_GE(buf.capacity(), 21);
+        EXPECT_GE(buf.capacity(), 21u);
 
         buf.reset();
         EXPECT_EQ(buf.size(), 0);
@@ -292,6 +324,43 @@ DEF_test(co) {
             EXPECT_EQ(ev.wait(0), false);
             EXPECT_EQ(ev.wait(0), false);
         }
+    }
+
+    DEF_case(shadow_store) {
+#if defined(_WIN32) && (defined(_M_X64) || defined(__x86_64__))
+        const size_t stack_size = 256 * 1024;
+        char* const stack = (char*) co::valloc(stack_size);
+        runtime_assert(stack);
+        const tb_context_t ctx = tb_context_make(stack, stack_size, shadow_store_entry);
+        const auto base = (const char*) ctx;
+
+        // The context-function entry rsp is context + 104, so the 32-byte
+        // shadow store occupies [context + 112, context + 144).
+        const auto from = *(const char* const*) (base + 96);
+        const size_t from_offset = (size_t) (from - base);
+        EXPECT_GE(from_offset, (size_t) 144);
+
+        if (from_offset >= 144) {
+            g_shadow_from = (tb_context_from_t*) from;
+            g_shadow_slots = (uint64_t*) (base + 112);
+            g_shadow_ctx_before = nullptr;
+            g_shadow_ctx_after = nullptr;
+            g_shadow_priv_before = nullptr;
+            g_shadow_priv_after = nullptr;
+            g_shadow_called = false;
+
+            int sentinel = 0;
+            tb_context_jump(ctx, &sentinel);
+
+            EXPECT(g_shadow_called);
+            EXPECT(g_shadow_ctx_before != nullptr);
+            EXPECT(g_shadow_ctx_after == g_shadow_ctx_before);
+            EXPECT(g_shadow_priv_before == (const void*) &sentinel);
+            EXPECT(g_shadow_priv_after == (const void*) &sentinel);
+        }
+
+        co::vfree(stack, stack_size);
+#endif
     }
 
     DEF_case(pool) {

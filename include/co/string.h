@@ -70,11 +70,13 @@ struct string {
     ~string() { this->reset(); }
 
     string(size_t n, char c) noexcept {
+        runtime_assert(n < npos);
         this->_init(n + 1, n);
         ::memset(_p, c, n);
     }
 
     string(const void* s, size_t n) noexcept {
+        runtime_assert(n < npos);
         this->_init(n + !!n, n);
         ::memcpy(_p, s, n);
     }

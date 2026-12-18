@@ -2,7 +2,7 @@
 
 namespace co {
 
-void _assert_failed(const char* c, const char* file, int line, const char* e);
+[[noreturn]] void _assert_failed(const char* c, const char* file, int line, const char* e);
 
 } // co
 

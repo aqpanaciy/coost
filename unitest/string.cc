@@ -300,7 +300,16 @@ DEF_test(string) {
             s.append("yyy");
             EXPECT_EQ(s, "xxxyyy");
 
-            s.append(s.c_str() + 2);
+            s.append(s.data() + 2, s.size() - 2);
+            EXPECT_EQ(s, "xxxyyyxyyy");
+        }
+        {
+            s.resize(3);
+            s.append("yyy");
+            EXPECT_EQ(s, "xxxyyy");
+
+            (void) s.c_str(); // ensure null-terminated before append(const char*)
+            s.append(s.data() + 2);
             EXPECT_EQ(s, "xxxyyyxyyy");
         }
         {

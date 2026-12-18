@@ -1,12 +1,11 @@
 #include "co/assert.h"
 #include <stdio.h>
+#include <stdlib.h>
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <windows.h>
-#else
-#include <stdlib.h>
 #endif
 
 namespace co {
@@ -54,7 +53,7 @@ char* _strcat(char* dst, const char* src, int n) {
     return dst + n;
 }
 
-void _assert_failed(const char* c, const char* file, int line, const char* e) {
+[[noreturn]] void _assert_failed(const char* c, const char* file, int line, const char* e) {
     int fn_len = 0;
     const char* fn = _fname(file, &fn_len);
 
@@ -103,9 +102,8 @@ void _assert_failed(const char* c, const char* file, int line, const char* e) {
 
 #ifdef _WIN32
     RaiseException(0xE880E233, 0, 0, NULL);
-#else
-    ::abort();
 #endif
+    ::abort();
 }
 
 } // co

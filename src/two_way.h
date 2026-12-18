@@ -190,7 +190,7 @@ static RETURN_TYPE FN_NAME(two_way_short_needle)(
     /* Factor the needle into two halves, such that the left half is
       smaller than the global period, and the right half is
       periodic (with a period as large as NEEDLE_LEN - suffix).  */
-    suffix = critical_factorization (needle, needle_len, &period);
+    suffix = FN_NAME(critical_factorization) (needle, needle_len, &period);
 
     /* Perform the search.  Each iteration compares the right half
       first.  */
@@ -274,7 +274,7 @@ static RETURN_TYPE FN_NAME(two_way_long_needle)(
     /* Factor the needle into two halves, such that the left half is
       smaller than the global period, and the right half is
       periodic (with a period as large as NEEDLE_LEN - suffix).  */
-    suffix = critical_factorization (needle, needle_len, &period);
+    suffix = FN_NAME(critical_factorization) (needle, needle_len, &period);
 
     /* Populate shift_table.  For each possible byte value c,
       shift_table[c] is the distance from the last occurrence of c to

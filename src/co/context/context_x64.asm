@@ -58,17 +58,19 @@ extern _exit:proc
 ;             ---------------------------------------
 ;            |   r12   |   r13   |   r14   |   r15   |
 ;             ---------------------------------------
-;            32        40        48        56                 -------------------------------------------------------
-;                                                            |                                                       |
-;                                    func    __end           |         __entry      arguments                    retval(from)
-;             ----------------------------------------------------------------------------------------------------------------------------------
-;            |   rdi   |   rsi   |   rbx   |   rbp   | retval(saved) |   rip   |   from(ctx/priv)  | context(unused) |  priv(unused)  | padding |
-;             ----------------------------------------------------------------------------------------------------------------------------------
-;            64        72        80        88        96              104       112                 128               136              144
-;                                                                              |
-;                                                                              | 16-align
+;            32        40        48        56
+;
+;             ---------------------------------------------------------------------------------------------------------
+;            |   rdi   |   rsi   |   rbx   |   rbp   | retval(saved) |   rip   | shadow space (32 bytes) | from.ctx | from.priv |
+;             ---------------------------------------------------------------------------------------------------------
+;            64        72        80        88        96              104       112                       144        152
+;                                                                              |                         |
+;                                                                              | 16-align                | from starts above shadow store
 ;                                                                              |
 ;                                                                    rsp when jump to function
+;
+; context.rbx = func, context.rbp = __end, context.rip = __entry
+; context.retval(saved) points to from at context + 144
 ;
 ;
 ; @param stackdata     the stack data (rcx)
@@ -86,9 +88,9 @@ tb_context_make proc frame
     mov rax, rcx
     add rax, rdx
 
-    ; reserve space for first argument(from) and retval(from) item of context-function
-    ; 4 * 8 = 32
-    sub rax, 32
+    ; reserve space for the shadow store of the context-function (32 bytes)
+    ; and for the first argument(from) item of the context-function (16 bytes)
+    sub rax, 48
 
     ; 16-align of the stack top address
     and rax, -16
@@ -115,9 +117,11 @@ tb_context_make proc frame
 
     ; init context.retval(saved) = a writeable space (unused)
     ;
+    ; place the from argument right above the shadow store so that the
+    ; callee's home-space spills can not overwrite it
     ; it will write context (unused) and priv (unused) when jump to a new context function entry first
     ;;
-    lea rcx, [rax + 128]
+    lea rcx, [rax + 144]
     mov [rax + 96], rcx
 
     ; context.rip = the address of label __entry
@@ -138,14 +142,12 @@ __entry:
 
     ; jump to the context function entry(rip)
     ;
-    ;
-    ;
-    ;              -----------------------------------------------------------------
-    ; context: .. |   end   |  unused  | context(unused) |  priv(unused)  | padding |
-    ;              -----------------------------------------------------------------
-    ;             0         8 arguments
+    ;              -------------------------------------------------------------------------
+    ; context: .. |   end   |      shadow space (32 bytes)      | from.ctx | from.priv |
+    ;              -------------------------------------------------------------------------
+    ;             0         8                                   40         48
     ;             |
-    ;            rsp 16-align
+    ;            rsp = context + 104, rsp % 16 == 8
     ;           (now)
     ;;
     jmp rbx
@@ -265,14 +267,12 @@ tb_context_jump proc frame
 
     ; jump to the return or function address(rip)
     ;
-    ;
-    ;
-    ;              -----------------------------------------------------------------
-    ; context: .. |   end   |  unused  | context(unused) |  priv(unused)  | padding |
-    ;              -----------------------------------------------------------------
-    ;             0         8 arguments
-    ;             |         |
-    ;            rsp     16-align
+    ;              ---------------------------------------------------------
+    ; context: .. |      shadow space (32 bytes)      | from.ctx | from.priv |
+    ;              ---------------------------------------------------------
+    ;             0                                   32         40
+    ;             |
+    ;            rsp 16-align
     ;           (now)
     ;;
     jmp r10

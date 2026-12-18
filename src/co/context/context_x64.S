@@ -48,8 +48,9 @@ function(tb_context_make)
     movq %rcx, %rax
     addq %rdx, %rax
 
-    // reserve space for first argument(from) and retval(from) item of context-function
-    subq $32, %rax
+    // reserve space for the shadow store of the context-function (32 bytes)
+    // and for the first argument(from) item of the context-function (16 bytes)
+    subq $48, %rax
 
     // 16-align of the stack top address
     andq $-16, %rax
@@ -75,8 +76,10 @@ function(tb_context_make)
     movq %rcx, (%rax)
 
     // init context.retval(saved) = a writeable space (unused)
+    // place the from argument right above the shadow store so that the
+    // callee's home-space spills can not overwrite it
     // it will write context (unused) and priv (unused) when jump to a new context function entry first
-    leaq 128(%rax), %rcx
+    leaq 144(%rax), %rcx
     movq %rcx, 96(%rax)
 
     // context.rip = the address of label __entry

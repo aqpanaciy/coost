@@ -41,7 +41,7 @@ void Sched::stop() {
 void Sched::main_func(tb_context_from_t from) {
     CLOG("co main_func beg, from main ctx: ", from.ctx);
     ((Coroutine*)from.priv)->ctx = from.ctx; // update the main ctx
-#ifdef _WIN32
+#ifdef _MSC_VER
     __try {
         ((Coroutine*)from.priv)->sched->running()->c();
     } __except(_co_on_exception(GetExceptionInformation())) {
@@ -84,12 +84,12 @@ void Sched::resume(Coroutine* co) {
             s->co = co;
         }
         co->ctx = tb_context_make(s->p, g_stack_size, main_func);
-        CLOG(S, " resume new c", co->id, '(', co, "), ctx: ", co->ctx);
+        CLOG(MACRO_S, " resume new c", co->id, '(', co, "), ctx: ", co->ctx);
         from = tb_context_jump(co->ctx, _main_co); // jump to main_func(from): from.priv == _main_co
 
     } else { /* resume suspended coroutine */
         if (co->has_timer) { /* remove the timer */
-            CLOG(SC, " del timer: ", co->it);
+            CLOG(MACRO_SC, " del timer: ", co->it);
             _timer_mgr.del_timer(co->it);
             co->has_timer = false;
         }
@@ -99,14 +99,14 @@ void Sched::resume(Coroutine* co) {
             restore_stack(co, s);
             s->co = co;
         }
-        CLOG(S, " resume c", co->id, ", ctx: ", co->ctx, " stack: ", co->buf.size());
+        CLOG(MACRO_S, " resume c", co->id, ", ctx: ", co->ctx, " stack: ", co->buf.size());
         from = tb_context_jump(co->ctx, _main_co); // jump back to where yiled was called
     }
 
     if (from.priv) { /* yield was called in coroutine, update the context */
         runtime_assert(_running == from.priv);
         _running->ctx = from.ctx;
-        CLOG(S, " yield c", _running->id, ", ctx -> ", from.ctx);
+        CLOG(MACRO_S, " yield c", _running->id, ", ctx -> ", from.ctx);
     } else { /* coroutine terminated */
         runtime_assert(s->co == _running);
         s->co = nullptr;
@@ -124,15 +124,15 @@ void Sched::loop() {
         if (_stopped) break;
         if (n < 0) continue;
 
-        CLOG(S, " > check I/O tasks ready to resume, num: ", n);
+        CLOG(MACRO_S, " > check I/O tasks ready to resume, num: ", n);
         _epoll->handle_events();
 
-        CLOG(S, " > check tasks ready to resume..");
+        CLOG(MACRO_S, " > check tasks ready to resume..");
         do {
             _task_mgr.get_all_tasks(_new_tasks, _ready_tasks);
 
             if (!_new_tasks.empty()) {
-                CLOG(S, " >> resume new tasks, num: ", _new_tasks.size());
+                CLOG(MACRO_S, " >> resume new tasks, num: ", _new_tasks.size());
                 for (size_t i = 0; i < _new_tasks.size(); ++i) {
                     this->resume(this->new_coroutine(_new_tasks[i]));
                 }
@@ -140,7 +140,7 @@ void Sched::loop() {
             }
 
             if (!_ready_tasks.empty()) {
-                CLOG(S, " >> resume ready tasks, num: ", _ready_tasks.size());
+                CLOG(MACRO_S, " >> resume ready tasks, num: ", _ready_tasks.size());
                 for (size_t i = 0; i < _ready_tasks.size(); ++i) {
                     this->resume(_ready_tasks[i]);
                 }
@@ -150,7 +150,7 @@ void Sched::loop() {
             if (g_sched_num > 1) {
                 const size_t n = this->steal_tasks();
                 if (n > 0) {
-                    CLOG(S, " >> resume stolen tasks, num: ", n);
+                    CLOG(MACRO_S, " >> resume stolen tasks, num: ", n);
                     void** const p = _new_tasks.data();
                     for (size_t i = 0; i < n; ++i) {
                         this->resume(this->new_coroutine(p[i]));
@@ -160,11 +160,11 @@ void Sched::loop() {
             }
         } while (0);
 
-        CLOG(S, " > check timedout tasks..");
+        CLOG(MACRO_S, " > check timedout tasks..");
         do {
             _wait_ms = _timer_mgr.check_timeout(_ready_tasks);
             if (!_ready_tasks.empty()) {
-                CLOG(S, " >> resume timedout tasks, num: ", _ready_tasks.size());
+                CLOG(MACRO_S, " >> resume timedout tasks, num: ", _ready_tasks.size());
                 _timeout = true;
                 for (size_t i = 0; i < _ready_tasks.size(); ++i) {
                     this->resume(_ready_tasks[i]);
