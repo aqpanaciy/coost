@@ -92,19 +92,19 @@ void tcp_server_impl::start() {
 void tcp_server_impl::stop() {
     const int32 state = atomic_cas(&_x.state, 0, 1, mo_acq_rel, mo_acquire);
     if (state == 0) {
-        go([](void* p) {
-            auto serv = (tcp_server_impl*)p;
-            const char* ip = serv->_ip;
-            if (strcmp(ip, "0.0.0.0") == 0 || strcmp(ip, "::") == 0) {
-                ip = "127.0.0.1";
-            }
+        // Wake accept on a loopback address of the same family for wildcard listeners.
+        const char* ip = _ip;
+        if (strcmp(ip, "0.0.0.0") == 0) ip = "127.0.0.1";
+        else if (strcmp(ip, "::") == 0) ip = "::1";
 
-            auto fd = co::tcp_socket();
+        co::sockaddr addr(ip, _port);
+        runtime_assert(addr.valid());
+        go([addr] {
+            auto fd = co::tcp_socket(addr.af());
             runtime_assert(fd != (sock_t)-1);
-            co::sockaddr addr(ip, serv->_port);
             co::connect(fd, addr);
             co::close(fd);
-        }, this);
+        });
         while (atomic_load(&_x.state, mo_acquire) != 2) co::sleep(1);
 
     } else if (state == 1) {
