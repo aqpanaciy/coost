@@ -138,6 +138,44 @@ DEF_test(json) {
         EXPECT_EQ(s.as_bool(), true);
     }
 
+    DEF_case(embedded_zero_comparison) {
+        const auto value = json::parse(R"("A\u0000B")");
+        const co::string bytes("A\0B", 3);
+        const std::string text("A\0B", 3);
+        EXPECT(value.is_string());
+        EXPECT_EQ(value.string_size(), 3);
+        EXPECT(value.as_string() == bytes);
+        EXPECT(value == bytes);
+        EXPECT(value == text);
+        EXPECT(value != "A");
+        EXPECT(value != co::string("A"));
+        EXPECT(value != std::string("A"));
+        EXPECT(value != co::string("A\0C", 3));
+        EXPECT(value != std::string("A\0C", 3));
+        EXPECT(json::any("\0", 1) != "");
+        EXPECT(json::any("") == co::string());
+        EXPECT(json::any() != "");
+    }
+
+    DEF_case(embedded_zero_serialization) {
+        const json::any value("A\0B", 3);
+        const char* expected = R"("A\u0000B")";
+        EXPECT(value.str() == expected);
+        EXPECT(value.pretty() == expected);
+        EXPECT(value.dbg() == expected);
+        co::string out("prefix:");
+        out << value;
+        EXPECT(out == R"(prefix:"A\u0000B")");
+        EXPECT(json::parse(value.str()).as_string() == co::string("A\0B", 3));
+    }
+
+    DEF_case(control_character_serialization) {
+        const char data[] = "\0\1\b\t\n\f\r\x1f\"\\\0";
+        const json::any value(data, sizeof(data) - 1);
+        EXPECT(value.str() == R"("\u0000\u0001\b\t\n\f\r\u001f\"\\\u0000")");
+        EXPECT(json::parse(value.str()).as_string() == co::string(data, sizeof(data) - 1));
+    }
+
     DEF_case(operator=) {
         json::any s = "hello world";
         EXPECT(s.is_string());

@@ -450,9 +450,9 @@ struct any {
     bool operator==(int v) const noexcept { return this->operator==((int64)v); }
     bool operator==(uint32 v) const noexcept { return this->operator==((int64)v); }
     bool operator==(uint64 v) const noexcept { return this->operator==((int64)v); }
-    bool operator==(const char* v) const noexcept { return this->is_string() && strcmp(_h->s, v) == 0; }
-    bool operator==(const co::string& v) const noexcept { return this->is_string() && v == _h->s; }
-    bool operator==(const std::string& v) const noexcept { return this->is_string() && v == _h->s; }
+    bool operator==(const char* v) const noexcept { return this->is_string() && std::string_view(_h->s, _h->size) == v; }
+    bool operator==(const co::string& v) const noexcept { return this->is_string() && std::string_view(_h->s, _h->size) == std::string_view(v.data(), v.size()); }
+    bool operator==(const std::string& v) const noexcept { return this->is_string() && std::string_view(_h->s, _h->size) == v; }
     bool operator!=(bool v) const noexcept { return !this->operator==(v); }
     bool operator!=(double v) const noexcept { return !this->operator==(v); }
     bool operator!=(int64 v) const noexcept { return !this->operator==(v); }

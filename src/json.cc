@@ -420,6 +420,8 @@ JsonInit::JsonInit() {
         g_s2e_tb[(uint8)'/'] = '/';
         g_s2e_tb[(uint8)'u'] = 'u';
 
+        // Controls without a short escape use \u00XX.
+        memset(g_e2s_tb, 'u', 0x20);
         g_e2s_tb[(uint8)'\r'] = 'r';
         g_e2s_tb[(uint8)'\n'] = 'n';
         g_e2s_tb[(uint8)'\t'] = 't';
@@ -678,6 +680,11 @@ co::string& any::_json2str(co::string& fs, bool debug, int mdp) const {
             char c;
             for (S p; (p = find_escapse(s, e, c)) < e;) {
                 fs.append(s, p - s).append('\\').append(c);
+                if (c == 'u') {
+                    static constexpr char hex[] = "0123456789abcdef";
+                    const uint8 byte = (uint8)*p;
+                    fs.append("00", 2).append(hex[byte >> 4]).append(hex[byte & 15]);
+                }
                 s = p + 1;
             }
 
