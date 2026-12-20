@@ -548,6 +548,35 @@ DEF_test(string) {
         EXPECT(s.contains(std::string("yyy")))
     }
 
+    DEF_case(empty_pattern) {
+        const auto check_empty = [&](const co::string& s) {
+            EXPECT(s.empty());
+            EXPECT(!s.contains(""));
+            EXPECT(!s.contains(co::string()));
+            EXPECT(!s.contains(std::string()));
+            EXPECT_EQ(s.find(""), s.npos);
+            EXPECT_EQ(s.ifind(""), s.npos);
+            EXPECT_EQ(s.find("", 0), s.npos);
+            EXPECT_EQ(s.ifind("", 0), s.npos);
+            EXPECT_EQ(s.find("x"), s.npos);
+            EXPECT_EQ(s.ifind("X"), s.npos);
+        };
+        co::string s;
+        check_empty(s);
+        s.reserve(16);
+        check_empty(s);
+        s = "abc";
+        EXPECT(s.contains(""));
+        EXPECT_EQ(s.find(""), 0);
+        EXPECT_EQ(s.ifind(""), 0);
+        EXPECT_EQ(s.find("", 1), 1);
+        EXPECT_EQ(s.ifind("", 1), 1);
+        EXPECT_EQ(s.find("", s.size()), s.npos);
+        EXPECT_EQ(s.ifind("", s.size()), s.npos);
+        s.clear();
+        check_empty(s);
+    }
+
     DEF_case(starts_with|ends_with) {
         co::string s("xxxyyyzzz");
         EXPECT(s.starts_with('x'));

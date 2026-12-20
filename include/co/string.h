@@ -490,8 +490,8 @@ struct string {
     }
 
     size_t find(const char* s) const noexcept {
-        char* const p = co::memmem(_p, _size, s, strlen(s));
-        return p ? p - _p : npos;
+        // An empty string has no valid start position, even after reserve().
+        return this->find(s, 0);
     }
 
     // find @s (length: @n) from @pos
@@ -516,8 +516,8 @@ struct string {
     }
 
     size_t ifind(const char* s) const noexcept {
-        char* const p = co::memimem(_p, _size, s, strlen(s));
-        return p ? p - _p : npos;
+        // Use the same start-position rule as find().
+        return this->ifind(s, 0);
     }
 
     // find @s (length: @n) from @pos (ignore the case)
