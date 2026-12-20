@@ -1,4 +1,5 @@
 #include "co/string.h"
+#include <ctype.h>
 #include <limits.h> // for two_way.h
 
 namespace co {
@@ -442,14 +443,6 @@ int32 stoi32(const char* s, int* e) noexcept {
     return 0;
 }
 
-uint32 stou32(const char* s, int* e) noexcept {
-    const int64 x = (int64) stou64(s, e);
-    const int64 absx = x < 0 ? -x : x;
-    if (absx <= co::max_uint32) return (uint32)x;
-    if (e) *e = ERANGE;
-    return 0;
-}
-
 int64 stoi64(const char* s, int* e) noexcept {
     errno = 0;
     if (e) *e = 0;
@@ -480,36 +473,43 @@ int64 stoi64(const char* s, int* e) noexcept {
     return 0;
 }
 
-uint64 stou64(const char* s, int* e) noexcept {
+static uint64 parse_unsigned(const char* s, int* e, uint64 limit) noexcept {
     errno = 0;
     if (e) *e = 0;
 
     char* end = 0;
-    uint64 x = ::strtoull(s, &end, 0);
+    const uint64 x = ::strtoull(s, &end, 0);
     if (errno != 0) {
         if (e) *e = errno;
         return 0;
     }
 
-    size_t n = strlen(s);
-    if (end == s + n) return x;
-
-    if (end == s + n - 1) {
-        int shift = _shift(s[n - 1]);
-        if (shift != 0) {
-            if (x == 0) return 0;
-            int64 absx = (int64)x;
-            if (absx < 0) absx = -absx;
-            if (absx > static_cast<int64>(co::max_uint64 >> shift)) {
-                if (e) *e = ERANGE;
-                return 0;
-            }
-            return x << shift;
+    int shift = 0;
+    if (*end) {
+        shift = _shift(*end);
+        if (!shift || end[1]) {
+            if (e) *e = EINVAL;
+            return 0;
         }
     }
 
-    if (e) *e = EINVAL;
-    return 0;
+    // strtoull applies a leading minus in unsigned arithmetic. Recover the
+    // magnitude from the input sign, not from the high bit of the result.
+    while (::isspace((unsigned char)*s)) ++s;
+    const uint64 magnitude = *s == '-' ? uint64(0) - x : x;
+    if (magnitude > (limit >> shift)) {
+        if (e) *e = ERANGE;
+        return 0;
+    }
+    return x << shift;
+}
+
+uint32 stou32(const char* s, int* e) noexcept {
+    return (uint32)parse_unsigned(s, e, co::max_uint32);
+}
+
+uint64 stou64(const char* s, int* e) noexcept {
+    return parse_unsigned(s, e, co::max_uint64);
 }
 
 bool stob(const char* s, int* e) noexcept {

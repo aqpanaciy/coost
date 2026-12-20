@@ -987,6 +987,42 @@ DEF_test(strconv) {
         EXPECT_EQ(co::string(buf, co::dtoa(12345e-8, buf, 2)), "1.23e-4");
     }
 
+    DEF_case(stou32_overflow) {
+        int e = 0;
+        EXPECT_EQ(co::stou32("18446744073709551615", &e), 0u);
+        EXPECT_EQ(e, ERANGE);
+        EXPECT_EQ(co::stou32("4294967295", &e), co::max_uint32);
+        EXPECT_EQ(e, 0);
+        EXPECT_EQ(co::stou32("4294967296", &e), 0u);
+        EXPECT_EQ(e, ERANGE);
+        EXPECT_EQ(co::stou32("0xffffffffffffffff"), 0u);
+        EXPECT_EQ(co::stou32(" \t-1", &e), co::max_uint32);
+        EXPECT_EQ(e, 0);
+        EXPECT_EQ(co::stou32("-4294967296", &e), 0u);
+        EXPECT_EQ(e, ERANGE);
+        EXPECT_EQ(co::stou32("4194303K", &e), 4294966272u);
+        EXPECT_EQ(e, 0);
+        EXPECT_EQ(co::stou32("4194304K", &e), 0u);
+        EXPECT_EQ(e, ERANGE);
+    }
+
+    DEF_case(stou64_overflow) {
+        int e = 0;
+        EXPECT_EQ(co::stou64("18446744073709551615K", &e), 0ULL);
+        EXPECT_EQ(e, ERANGE);
+        EXPECT_EQ(co::stou64("18446744073709551615", &e), co::max_uint64);
+        EXPECT_EQ(e, 0);
+        EXPECT_EQ(co::stou64("18014398509481983K", &e), 18446744073709550592ULL);
+        EXPECT_EQ(e, 0);
+        EXPECT_EQ(co::stou64("18014398509481984K", &e), 0ULL);
+        EXPECT_EQ(e, ERANGE);
+        EXPECT_EQ(co::stou64("+0xffffffffffffffffk"), 0ULL);
+        EXPECT_EQ(co::stou64(" \t-1K", &e), 0ULL - 1024);
+        EXPECT_EQ(e, 0);
+        EXPECT_EQ(co::stou64("-18446744073709551615K", &e), 0ULL);
+        EXPECT_EQ(e, ERANGE);
+    }
+
     DEF_case(stox) {
         EXPECT_EQ(co::stob("true"), true);
         EXPECT_EQ(co::stob("1"), true);
