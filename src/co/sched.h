@@ -294,12 +294,13 @@ struct Sched {
         co->sched = this;
         co->id = _idgen.pop();
         co->has_timer = false;
+        ::new (static_cast<void*>(&co->it)) timer_id_t();
         co->pbuf = 0;
         return co;
     }
 
     void free_coroutine(Coroutine* co) {
-        static_assert(std::is_trivially_destructible_v<timer_id_t>, "");
+        co->it.~timer_id_t();
         co->buf.reset();
         _idgen.push(co->id);
         co::free(co, sizeof(Coroutine));

@@ -179,14 +179,13 @@ co::string homedir() {
 }
 
 co::string cwd() {
-    co::vector<wchar_t> v;
-    v.reserve(128);
-    *v.data() = 0;
-
-    DWORD r = GetCurrentDirectoryW(128, v.data());
-    if (r > 128) {
-        v.reserve(r);
-        GetCurrentDirectoryW(r, v.data());
+    co::vector<wchar_t> v(128);
+    for (;;) {
+        const DWORD n = static_cast<DWORD>(v.size());
+        const DWORD r = GetCurrentDirectoryW(n, v.data());
+        if (!r) return {};
+        if (r < n) break;
+        v.resize(r);
     }
 
     co::string s = wchar2utf8(v.data());
@@ -195,16 +194,13 @@ co::string cwd() {
 }
 
 static co::string _get_module_path() {
-    DWORD n = 128, r = 0;
-    co::vector<wchar_t> v;
-    v.reserve(n);
-    *v.data() = 0;
-
-    while (true) {
-        r = GetModuleFileNameW(NULL, v.data(), n);
+    co::vector<wchar_t> v(128);
+    for (;;) {
+        const DWORD n = static_cast<DWORD>(v.size());
+        const DWORD r = GetModuleFileNameW(NULL, v.data(), n);
+        if (!r) return {};
         if (r < n) break;
-        n <<= 1;
-        v.reserve(n);
+        v.resize(v.size() * 2);
     }
 
     return wchar2utf8(v.data());
