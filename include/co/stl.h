@@ -216,14 +216,15 @@ struct Fmt {
         return fmt(s, x.begin(), x.end(), '[', ']');
     }
 
-    template<typename T>
-    S& fmt(S& s, const co::priority_queue<T>& x) {
-        return fmt(s, x.begin(), x.end(), '[', ']');
-    }
-
-    template<typename T>
-    S& fmt(S& s, const std::priority_queue<T>& x) {
-        return fmt(s, x.begin(), x.end(), '[', ']');
+    template<typename T, typename Container, typename Compare>
+    S& fmt(S& s, std::priority_queue<T, Container, Compare> q) {
+        s << '[';
+        while (!q.empty()) {
+            fmt(s, q.top());
+            q.pop();
+            if (!q.empty()) s << ',';
+        }
+        return s << ']';
     }
 
     template<typename T>

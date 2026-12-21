@@ -43,11 +43,11 @@ void Sched::main_func(tb_context_from_t from) {
     ((Coroutine*)from.priv)->ctx = from.ctx; // update the main ctx
 #ifdef _MSC_VER
     __try {
-        ((Coroutine*)from.priv)->sched->running()->c();
+        ((Coroutine*)from.priv)->sched->running()->run_task();
     } __except(_co_on_exception(GetExceptionInformation())) {
     }
 #else
-    ((Coroutine*)from.priv)->sched->running()->c();
+    ((Coroutine*)from.priv)->sched->running()->run_task();
 #endif
     CLOG("co main_func end, back to main ctx: ", ((Coroutine*)from.priv)->ctx);
     tb_context_jump(((Coroutine*)from.priv)->ctx, 0); // DO NOT use from.ctx here

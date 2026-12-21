@@ -1,5 +1,6 @@
 #include "co/unitest.h"
 #include "co/closure.h"
+#include <memory>
 
 namespace test {
 
@@ -39,6 +40,34 @@ DEF_test(closure) {
             EXPECT_EQ(c._p, nullptr)
             EXPECT_EQ(d._p, (void*)fa)
         }
+    }
+
+    DEF_case(once_drop) {
+        auto token = std::make_shared<int>(0);
+        {
+            co::once_closure task([token] { ++*token; });
+            co::once_closure owner(std::move(task));
+            EXPECT(!task);
+            EXPECT_EQ(token.use_count(), 2);
+        }
+        EXPECT_EQ(token.use_count(), 1);
+        EXPECT_EQ(*token, 0);
+    }
+
+    DEF_case(once_throw) {
+        auto token = std::make_shared<int>(0);
+        co::once_closure task([](const std::shared_ptr<int>& p) { throw ++*p; }, token);
+        int caught = 0;
+        try {
+            task();
+        } catch (int value) {
+            caught = value;
+        }
+        EXPECT_EQ(caught, 1);
+        EXPECT(!task);
+        EXPECT_EQ(token.use_count(), 1);
+        task();
+        EXPECT_EQ(*token, 1);
     }
 
     DEF_case(closure) {

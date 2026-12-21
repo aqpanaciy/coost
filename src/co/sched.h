@@ -66,9 +66,14 @@ struct Coroutine {
 
     union {
         co::clink lnk;
-        once_closure c;
         void* pc;
     };
+
+    void run_task() {
+        once_closure task;
+        task._p = std::exchange(pc, nullptr);
+        task();
+    }
 
     Waitx* wtx;       // waiting context, used to implement co::mutex, co::event
     tb_context_t ctx; // coroutine context, points to the stack bottom

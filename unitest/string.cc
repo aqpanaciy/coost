@@ -3,7 +3,17 @@
 
 namespace test {
 
+const size_t* npos_address_from_other_tu();
+
 DEF_test(string) {
+    DEF_case(npos_address) {
+        constexpr size_t value = co::string::npos;
+        EXPECT_EQ(value, (size_t)-1);
+        const size_t* address = npos_address_from_other_tu();
+        EXPECT(address == &co::string::npos);
+        EXPECT_EQ(*address, value);
+    }
+
     DEF_case(constructor) {
         {
             co::string s;

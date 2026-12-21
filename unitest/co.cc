@@ -116,6 +116,21 @@ DEF_test(co) {
 
     int v = 0;
 
+    DEF_case(go_transfer) {
+        co::wait_group wg(1);
+        int calls = 0;
+        {
+            co::once_closure task([wg, &calls] {
+                ++calls;
+                wg.done();
+            });
+            co::go(std::move(task));
+            EXPECT(!task);
+        }
+        wg.wait();
+        EXPECT_EQ(calls, 1);
+    }
+
     DEF_case(wait_group) {
         co::atomic_store(&v, 0);
         co::wait_group wg;

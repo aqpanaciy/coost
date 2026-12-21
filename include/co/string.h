@@ -56,7 +56,7 @@ struct decimal {
 };
 
 struct string {
-    static const size_t npos = (size_t)-1;
+    static constexpr size_t npos = (size_t)-1;
 
     constexpr string() noexcept
         : _cap(0), _size(0), _p(0) {

@@ -7,6 +7,27 @@ DEF_test(stl) {
     co::string a("hello");
     const char b[] = "hello";
 
+    DEF_case(priority_queue_format) {
+        auto check = [&](auto q) {
+            co::string s;
+            s << q;
+            EXPECT_EQ(s, "[]");
+            q.push(7);
+            s.clear();
+            s << q;
+            EXPECT_EQ(s, "[7]");
+            q.push(3);
+            q.push(9);
+            s.clear();
+            s << q;
+            EXPECT_EQ(s, "[9,7,3]");
+            EXPECT_EQ(q.size(), 3);
+            EXPECT_EQ(q.top(), 9);
+        };
+        check(co::priority_queue<int>());
+        check(std::priority_queue<int>());
+    }
+
     DEF_case(compare) {
         auto lt = co::less<const char*>();
         auto gt = co::greater<const char*>();

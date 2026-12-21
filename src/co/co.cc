@@ -37,10 +37,8 @@ struct __cacheline_aligned Mod {
 
 static Mod* g_mod;
 
-// as once_closure is trivially destructible, pass c._p is ok
 void go(once_closure&& c) {
-    static_assert(std::is_trivially_destructible_v<once_closure>, "");
-    g_mod->add_task(c._p);
+    g_mod->add_task(std::exchange(c._p, nullptr));
 }
 
 int sched_num() { return g_sched_num; }
