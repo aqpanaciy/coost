@@ -12,7 +12,7 @@ namespace co {
 constexpr uint32 M = 0x7fffffffu;  // 2^31-1
 constexpr uint64 A = 16385;
 
-struct __cacheline_aligned Rand {
+struct Rand {
     Rand();
 
     // _seed = _seed * A % M
